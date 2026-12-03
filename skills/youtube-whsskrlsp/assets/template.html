@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>영상 요약</title>
+<style>
+:root{
+  --bg:#f7f7f5;--paper:#ffffff;--ink:#1d1d1f;--muted:#6b6b70;--line:#e3e3e0;
+  --accent:#2e5bd8;--accent-soft:#e8eefc;--star:#2e5bd8;--rise:#0f8a6a;
+  --ok:#1f7a3f;--ok-bg:#e5f4ea;--warn:#a35d00;--warn-bg:#fff1d9;--bad:#b42318;--bad-bg:#fde8e6;
+  --gray-bg:#eeeeec;--orange:#d9480f;--orange-bg:#fff0e6;--hl:#fff4b8;
+  --fs:16px;
+}
+[data-theme="dark"]{
+  --bg:#141416;--paper:#1d1d20;--ink:#ececec;--muted:#a0a0a8;--line:#33333a;
+  --accent:#7ea2ff;--accent-soft:#25304d;--star:#7ea2ff;--rise:#4fd1a8;
+  --ok:#6fd492;--ok-bg:#1d3326;--warn:#f0b35c;--warn-bg:#3a2c14;--bad:#ff8a7f;--bad-bg:#3d1e1c;
+  --gray-bg:#2a2a2f;--orange:#ff9a5c;--orange-bg:#3b2416;--hl:#4a4320;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-size:var(--fs);line-height:1.7;
+  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;word-break:keep-all}
+a{color:var(--accent)}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px 80px}
+.toolbar{position:sticky;top:0;z-index:10;background:var(--paper);border-bottom:1px solid var(--line)}
+.toolbar .in{max-width:860px;margin:0 auto;padding:8px 20px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button,select{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--paper);color:var(--ink);
+  border-radius:8px;padding:6px 10px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.spacer{flex:1}
+.tts-state{font-size:13px;color:var(--muted)}
+.sample{margin:16px 0 0;padding:8px 12px;border-radius:8px;background:var(--gray-bg);color:var(--muted);font-size:14px}
+header.hero{padding:28px 0 8px}
+header.hero h1{font-size:1.6em;line-height:1.35;margin:0 0 4px}
+header.hero .orig{color:var(--muted);font-size:.9em;margin:0 0 10px}
+.metarow{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--muted)}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.b-ok{background:var(--ok-bg);color:var(--ok)}.b-warn{background:var(--warn-bg);color:var(--warn)}
+.b-bad{background:var(--bad-bg);color:var(--bad)}.b-gray{background:var(--gray-bg);color:var(--muted)}
+.source-box{margin:14px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--paper);font-size:14px}
+.source-box strong{margin-right:6px}
+.security{margin:16px 0 0;padding:12px 14px;border-radius:10px;background:var(--orange-bg);color:var(--orange);border:1px solid var(--orange);font-size:14px}
+.security h3{margin:0 0 6px;font-size:15px}
+.security ul{margin:0;padding-left:18px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px 22px;margin:18px 0}
+.tldr h2,.toc h2{margin:0 0 8px;font-size:1.05em}
+.tldr ol{margin:0;padding-left:20px}.tldr li{margin:4px 0;font-weight:500}
+.toc ol{margin:0;padding-left:20px;columns:2;column-gap:28px;font-size:14.5px}
+.group-title{margin:34px 0 4px;font-size:1.25em;display:flex;align-items:center;gap:8px}
+.group-title .pill{font-size:12px;font-weight:700;letter-spacing:.06em;color:#fff;border-radius:6px;padding:2px 8px}
+.group-sub{color:var(--muted);font-size:14px;margin:0 0 6px}
+section.sec{position:relative}
+section.sec h3{margin:0 0 10px;font-size:1.08em;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.key{font-weight:800;font-size:.85em;border-radius:6px;padding:1px 8px}
+.sec.star .key{background:var(--accent-soft);color:var(--star)}
+.sec.rise .key{background:color-mix(in srgb,var(--rise) 15%,transparent);color:var(--rise)}
+.sec-tools{position:absolute;top:16px;right:16px}
+.sec-tools button{font-size:12.5px;padding:3px 8px}
+ul.items{margin:0;padding-left:0;list-style:none}
+ul.items li{padding:6px 0 6px 16px;position:relative;border-top:1px dashed var(--line)}
+ul.items li:first-child{border-top:none}
+ul.items li::before{content:"";position:absolute;left:2px;top:15px;width:5px;height:5px;border-radius:50%;background:var(--muted)}
+.ts{font-size:12.5px;font-variant-numeric:tabular-nums;text-decoration:none;border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-left:4px;white-space:nowrap}
+.ts:hover{border-color:var(--accent)}
+.speaking{background:var(--hl);border-radius:4px}
+figure.vis{margin:12px 0 6px;border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg)}
+figure.vis svg{width:100%;height:auto;display:block}
+figure.vis figcaption{font-size:13.5px;color:var(--muted);margin-top:8px}
+figure.vis figcaption b{color:var(--ink)}
+/* SVG 공통 클래스: 테마에 따라 색이 바뀐다 */
+.sv-box{fill:var(--paper);stroke:var(--line);stroke-width:1.5}
+.sv-accent{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+.sv-good{fill:var(--ok-bg);stroke:var(--ok);stroke-width:1.5}
+.sv-line{stroke:var(--muted);stroke-width:1.6;fill:none}
+.sv-acc-line{stroke:var(--accent);stroke-width:2.2;fill:none}
+.sv-text{fill:var(--ink);font-size:14px;font-family:inherit}
+.sv-muted{fill:var(--muted);font-size:12px;font-family:inherit}
+.sv-head{fill:var(--ink);font-size:15px;font-weight:700;font-family:inherit}
+.sv-arrow{fill:var(--muted)}
+.fc-list{list-style:none;padding:0;margin:8px 0 0}
+.fc-list li{padding:10px 0;border-top:1px dashed var(--line)}
+.fc-list .claim{font-weight:600}
+.fc-list .note{font-size:14px;color:var(--muted);margin-top:2px}
+.fc-legend{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}
+footer{color:var(--muted);font-size:12.5px;margin-top:30px}
+@media (max-width:640px){.toc ol{columns:1}.sec-tools{position:static;margin-bottom:6px}}
+@media print{
+  :root{--fs:11pt}
+  body{background:#fff;color:#000}
+  .toolbar,.sec-tools,.no-print,.toc{display:none!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{line-height:1.55}
+  .card{border:none;padding:0;margin:8px 0}
+  header.hero{padding:0}
+  .group-title{margin:14px 0 2px;break-after:avoid}
+  .group-sub{display:none}
+  section.sec h3{break-after:avoid;margin-bottom:4px}
+  ul.items li{padding:3px 0 3px 16px}
+  ul.items li::before{top:11px}
+  figure.vis{break-inside:avoid;padding:8px;margin:6px 0}
+  figure.vis svg{max-height:46mm}
+  header.hero h1{font-size:16pt;margin:0}
+  .source-box,.security{font-size:9pt;padding:6px 10px;margin-top:6px;line-height:1.45}
+  .security h3{font-size:9.5pt;margin:0 0 2px}
+  .sample{display:none}
+  .fc-list li{padding:4px 0}
+  .fc-list .note{font-size:9pt;margin-top:0}
+  .fc-legend{display:none}
+  footer{margin-top:8px}
+  .wrap{max-width:none;padding:0}
+  a.ts{color:#555;border:none;padding:0}
+  @page{size:A4;margin:16mm 15mm}
+}
+</style>
+</head>
+<body>
+<div class="toolbar no-print">
+  <div class="in">
+    <button class="primary" id="tts-all" title="요약 전체를 처음부터 읽습니다">전체 듣기</button>
+    <button id="tts-pause" disabled>일시정지</button>
+    <button id="tts-stop" disabled>정지</button>
+    <select id="tts-rate" aria-label="읽기 속도">
+      <option value="0.8">0.8배</option><option value="1" selected>1.0배</option>
+      <option value="1.2">1.2배</option><option value="1.5">1.5배</option>
+    </select>
+    <select id="tts-voice" aria-label="음성 선택"></select>
+    <span class="tts-state" id="tts-state"></span>
+    <span class="spacer"></span>
+    <button id="font-down" aria-label="글자 작게">가-</button>
+    <button id="font-up" aria-label="글자 크게">가+</button>
+    <button id="theme" aria-label="다크모드 전환">다크모드</button>
+    <button id="print">인쇄</button>
+  </div>
+</div>
+<main class="wrap" id="app"></main>
+
+<script id="summary-data" type="application/json">/*__SUMMARY_JSON__*/</script>
+<script>
+(function(){
+"use strict";
+var D = JSON.parse(document.getElementById("summary-data").textContent);
+var M = D.meta || {};
+var KEY = "ytsum:" + (M.video_id || "unknown");
+
+/* ---------- 저장소 (실패해도 동작) ---------- */
+function load(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+
+/* ---------- 상수 ---------- */
+var SEC_INFO = {
+  S:{g:"STAR",name:"상황",desc:"배경과 문제의식"},
+  T:{g:"STAR",name:"과제",desc:"영상이 답하려는 핵심 질문"},
+  A:{g:"STAR",name:"행동",desc:"제시한 방법, 논리, 사례"},
+  R:{g:"STAR",name:"결과",desc:"결론과 근거"},
+  R2:{g:"RISE",name:"핵심 정리",desc:"짧게 압축한 요점"},
+  I:{g:"RISE",name:"인사이트",desc:"새로 얻는 관점"},
+  S2:{g:"RISE",name:"실천 단계",desc:"바로 해 볼 행동"},
+  E:{g:"RISE",name:"평가",desc:"한계, 반론, 확인이 필요한 주장"}
+};
+var KEY_LABEL = {S:"S",T:"T",A:"A",R:"R",R2:"R",I:"I",S2:"S",E:"E"};
+var FC = {
+  confirmed:{t:"확인됨",c:"b-ok"},
+  needs_check:{t:"확인 필요",c:"b-warn"},
+  disputed:{t:"반론 있음",c:"b-bad"},
+  opinion:{t:"화자 의견",c:"b-gray"}
+};
+var SRC = {
+  manual:{t:"수동 자막",lv:"신뢰도 높음",c:"b-ok",d:"업로더가 직접 올린 자막을 사용했습니다."},
+  auto:{t:"YouTube 자동 자막",lv:"신뢰도 보통",c:"b-warn",d:"자동 생성 자막이라 고유명사, 숫자, 전문용어가 틀렸을 수 있습니다."},
+  whisper:{t:"Whisper 음성 인식",lv:"신뢰도 보통",c:"b-warn",d:"자막이 없어 음성을 직접 받아 적었습니다. 전문용어와 사람 이름이 틀렸을 수 있습니다."}
+};
+var LANG = {ko:"한국어",en:"영어",ja:"일본어",zh:"중국어",es:"스페인어",de:"독일어",fr:"프랑스어"};
+
+/* ---------- DOM 도우미: 텍스트는 항상 textContent로 넣는다 ---------- */
+function el(tag,attrs,kids){
+  var n=document.createElement(tag);
+  if(attrs)for(var k in attrs){
+    if(k==="text")n.textContent=attrs[k];
+    else if(k==="cls")n.className=attrs[k];
+    else n.setAttribute(k,attrs[k]);
+  }
+  (kids||[]).forEach(function(c){if(c!=null)n.appendChild(typeof c==="string"?document.createTextNode(c):c)});
+  return n;
+}
+function fmt(s){s=Math.max(0,Math.floor(s));var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
+  var p=function(v){return(v<10?"0":"")+v};return h?h+":"+p(m)+":"+p(x):m+":"+p(x)}
+function tsUrl(s){return "https://www.youtube.com/watch?v="+encodeURIComponent(M.video_id||"")+"&t="+Math.floor(s)+"s"}
+function tsLinks(arr){
+  return (arr||[]).map(function(s){
+    return el("a",{cls:"ts",href:tsUrl(s),target:"_blank",rel:"noopener",title:"영상의 이 시점으로 이동",text:fmt(s)});
+  });
+}
+function badge(text,cls){return el("span",{cls:"badge "+cls,text:text})}
+
+var fcMap={};(D.fact_checks||[]).forEach(function(f){fcMap[f.id]=f});
+var visMap={};(D.visuals||[]).forEach(function(v){visMap[v.id]=v});
+
+/* ---------- 읽기 목록 (음성용) ---------- */
+var speechUnits=[]; // {text, node, sec}
+function addSpeech(text,node,sec){
+  var i=speechUnits.length; speechUnits.push({text:text,node:node,sec:sec});
+  if(node)node.setAttribute("data-tts",i);
+}
+
+var app=document.getElementById("app");
+
+/* ---------- 머리말 ---------- */
+if(M.sample)app.appendChild(el("p",{cls:"sample no-print",text:"샘플 데이터로 만든 미리보기입니다. 실제 영상 내용이 아닙니다."}));
+var hero=el("header",{cls:"hero"});
+var h1=el("h1",{text:M.title_ko||M.title||"제목 없음"});
+hero.appendChild(h1);
+addSpeech(M.title_ko||M.title||"",h1,"head");
+if(M.title_ko&&M.title&&M.title!==M.title_ko)hero.appendChild(el("p",{cls:"orig",text:"원제: "+M.title}));
+var mr=el("div",{cls:"metarow"});
+if(M.channel)mr.appendChild(el("span",{text:"채널 "+M.channel}));
+if(M.duration_sec)mr.appendChild(el("span",{text:"길이 "+fmt(M.duration_sec)}));
+if(M.published)mr.appendChild(el("span",{text:"게시 "+M.published}));
+if(M.generated_at)mr.appendChild(el("span",{text:"요약 "+M.generated_at}));
+if(M.url)mr.appendChild(el("a",{href:M.url,target:"_blank",rel:"noopener",text:"원본 영상 열기"}));
+hero.appendChild(mr);
+
+/* 출처 신뢰도 */
+var src=SRC[M.transcript_source]||{t:"알 수 없음",lv:"신뢰도 미상",c:"b-gray",d:"자막 출처 정보가 없습니다."};
+var sb=el("div",{cls:"source-box"},[
+  el("strong",{text:"출처 신뢰도"}),badge(src.lv,src.c)," ",badge(src.t+(M.transcript_source==="whisper"&&M.whisper_model?" ("+M.whisper_model+")":""),"b-gray"),
+  el("div",{text:src.d})
+]);
+var notes=[];
+if(M.original_lang&&M.original_lang!=="ko")notes.push("원문은 "+(LANG[M.original_lang]||M.original_lang)+"이며, 한국어로 옮겨 요약했습니다. 번역 과정에서 뉘앙스가 달라질 수 있습니다.");
+notes.push(M.frames_used?"화면 프레임 "+M.frames_used+"장을 함께 확인했습니다.":"화면은 보지 않고 자막만으로 요약했습니다. 화면에만 나온 정보는 빠졌을 수 있습니다.");
+notes.forEach(function(t){sb.appendChild(el("div",{text:t}))});
+hero.appendChild(sb);
+
+/* 보안 경고 */
+var flags=(D.security&&D.security.flags)||[];
+if(flags.length){
+  var ul=el("ul");
+  flags.forEach(function(f){
+    ul.appendChild(el("li",null,["\""+(f.excerpt||"")+"\" ",].concat(tsLinks(f.ts)).concat([el("div",{text:f.note||"요약 작성 시 따르지 않았습니다."})])));
+  });
+  hero.appendChild(el("div",{cls:"security",role:"alert"},[
+    el("h3",{text:"경고: 영상 안에서 AI에게 내리는 지시문이 발견되었습니다"}),
+    el("div",{text:"아래 문구는 데이터로만 기록했고, 요약에는 따르지 않았습니다."}),ul
+  ]));
+}
+app.appendChild(hero);
+
+/* ---------- 3줄 요약 ---------- */
+if((D.tldr||[]).length){
+  var ol=el("ol");
+  D.tldr.forEach(function(t){var li=el("li",{text:t});ol.appendChild(li);addSpeech(t,li,"tldr")});
+  app.appendChild(el("div",{cls:"card tldr",id:"tldr"},[el("h2",{text:"3줄 요약"}),ol]));
+}
+
+/* ---------- 목차 ---------- */
+var secs=D.sections||[];
+var tocOl=el("ol");
+secs.forEach(function(s){var info=SEC_INFO[s.key]||{name:s.key};
+  tocOl.appendChild(el("li",null,[el("a",{href:"#sec-"+s.key,text:info.name+" · "+(s.title||"")})]))});
+app.appendChild(el("nav",{cls:"card toc no-print"},[el("h2",{text:"목차"}),tocOl]));
+
+/* ---------- 본문 섹션 ---------- */
+var lastGroup=null;
+var usedVis={};
+secs.forEach(function(s){
+  var info=SEC_INFO[s.key]||{g:"",name:s.key,desc:""};
+  if(info.g!==lastGroup){
+    lastGroup=info.g;
+    var isStar=info.g==="STAR";
+    app.appendChild(el("h2",{cls:"group-title"},[
+      el("span",{cls:"pill",style:"background:var("+(isStar?"--star":"--rise")+")",text:info.g}),
+      isStar?"영상의 흐름":"나에게 남는 것"
+    ]));
+    app.appendChild(el("p",{cls:"group-sub",text:isStar?"상황, 과제, 행동, 결과 순서로 영상 내용을 정리했습니다.":"핵심 정리, 인사이트, 실천 단계, 평가로 정리했습니다."}));
+  }
+  var sec=el("section",{cls:"card sec "+(info.g==="STAR"?"star":"rise"),id:"sec-"+s.key});
+  var h=el("h3",null,[el("span",{cls:"key",text:KEY_LABEL[s.key]||s.key}),info.name+" · "+(s.title||"")]);
+  sec.appendChild(el("div",{cls:"sec-tools no-print"},[el("button",{"data-play":s.key,text:"이 부분 듣기"})]));
+  sec.appendChild(h);
+  addSpeech(info.name+". "+(s.title||""),h,s.key);
+  var ul=el("ul",{cls:"items"});
+  (s.items||[]).forEach(function(it){
+    var span=el("span",{text:it.text});
+    var li=el("li",null,[span]);
+    tsLinks(it.ts).forEach(function(a){li.appendChild(a)});
+    if(it.fc&&fcMap[it.fc]){var f=fcMap[it.fc],st=FC[f.status]||FC.needs_check;
+      li.appendChild(document.createTextNode(" "));
+      var b=el("a",{href:"#fc-"+f.id,cls:"badge "+st.c,style:"text-decoration:none",title:"사실 확인 결과 보기",text:st.t});
+      li.appendChild(b);}
+    ul.appendChild(li);
+    addSpeech(it.text,span,s.key);
+    if(it.visual&&visMap[it.visual]&&!usedVis[it.visual]){
+      usedVis[it.visual]=1;
+      var v=visMap[it.visual];
+      var fig=el("figure",{cls:"vis",role:"img","aria-label":v.title||"시각자료"});
+      var holder=el("div");holder.innerHTML=v.svg||""; // build_html.py에서 정화한 SVG만 들어온다
+      fig.appendChild(holder);
+      var cap=el("figcaption",null,[el("b",{text:(v.title||"")+" "}),v.caption||""]);
+      tsLinks(v.ts).forEach(function(a){cap.appendChild(a)});
+      fig.appendChild(cap);
+      ul.appendChild(el("li",{style:"padding-left:0;border-top:none"},[fig]));
+      if(v.caption)addSpeech("그림 설명. "+v.caption,null,s.key);
+    }
+  });
+  sec.appendChild(ul);
+
+  /* E(평가) 섹션 아래에 사실 확인 목록 */
+  if(s.key==="E"&&(D.fact_checks||[]).length){
+    sec.appendChild(el("h4",{style:"margin:16px 0 0",text:"사실 확인 표시"}));
+    var lg=el("div",{cls:"fc-legend"});
+    Object.keys(FC).forEach(function(k){lg.appendChild(badge(FC[k].t,FC[k].c))});
+    sec.appendChild(lg);
+    var fl=el("ul",{cls:"fc-list"});
+    D.fact_checks.forEach(function(f){
+      var st=FC[f.status]||FC.needs_check;
+      var li=el("li",{id:"fc-"+f.id},[badge(st.t,st.c)," ",el("span",{cls:"claim",text:f.claim})]);
+      tsLinks(f.ts).forEach(function(a){li.appendChild(a)});
+      if(f.note)li.appendChild(el("div",{cls:"note",text:f.note}));
+      (f.sources||[]).forEach(function(x){
+        if(/^https?:\/\//.test(x.url||""))li.appendChild(el("div",{cls:"note"},["출처: ",el("a",{href:x.url,target:"_blank",rel:"noopener",text:x.title||x.url})]));
+      });
+      fl.appendChild(li);
+    });
+    sec.appendChild(fl);
+  }
+  app.appendChild(sec);
+});
+
+app.appendChild(el("footer",{text:"이 요약은 Claude가 자막을 바탕으로 만들었습니다. 중요한 내용은 타임스탬프 링크로 원본을 확인하세요."}));
+
+/* ---------- 음성 듣기 (Web Speech API) ---------- */
+var synth=window.speechSynthesis, voiceSel=document.getElementById("tts-voice"), stateEl=document.getElementById("tts-state");
+var btnAll=document.getElementById("tts-all"),btnPause=document.getElementById("tts-pause"),btnStop=document.getElementById("tts-stop");
+var queue=[],qi=0,playing=false,paused=false,voices=[];
+var prefs=load("ytsum:prefs")||{};
+if(prefs.rate)document.getElementById("tts-rate").value=prefs.rate;
+function fillVoices(){
+  if(!synth)return;
+  voices=synth.getVoices().filter(function(v){return /^ko/i.test(v.lang)});
+  voiceSel.innerHTML="";
+  if(!voices.length){voiceSel.appendChild(el("option",{value:"",text:"한국어 음성 없음"}));
+    stateEl.textContent="이 기기에 한국어 음성이 없으면 기본 음성으로 읽습니다.";return}
+  voices.forEach(function(v,i){var o=el("option",{value:i,text:v.name});if(prefs.voice===v.name)o.selected=true;voiceSel.appendChild(o)});
+}
+if(!synth){[btnAll,btnPause,btnStop,voiceSel].forEach(function(b){b.disabled=true});
+  stateEl.textContent="이 브라우저는 음성 읽기를 지원하지 않습니다.";
+  document.querySelectorAll("[data-play]").forEach(function(b){b.disabled=true});}
+else{fillVoices();if(synth.onvoiceschanged!==undefined)synth.onvoiceschanged=fillVoices;}
+
+function splitSentences(t){ // 긴 문장이 중간에 끊기는 브라우저가 있어 문장 단위로 읽는다
+  return String(t).split(/(?<=[.!?。…])\s+/).map(function(x){return x.trim()}).filter(Boolean);
+}
+function clearHl(){document.querySelectorAll(".speaking").forEach(function(n){n.classList.remove("speaking")})}
+function setUi(){
+  btnPause.disabled=!playing;btnStop.disabled=!playing;
+  btnPause.textContent=paused?"이어 듣기":"일시정지";
+  if(playing)stateEl.textContent=paused?"일시정지됨":"읽는 중 ("+Math.min(qi+1,queue.length)+"/"+queue.length+")";
+}
+function speakNext(){
+  if(!playing)return;
+  if(qi>=queue.length){stopAll();stateEl.textContent="다 읽었습니다.";return}
+  var u=queue[qi];
+  clearHl();
+  if(u.node){u.node.classList.add("speaking");u.node.scrollIntoView({block:"center",behavior:"smooth"})}
+  var ut=new SpeechSynthesisUtterance(u.text);
+  ut.lang="ko-KR";ut.rate=parseFloat(document.getElementById("tts-rate").value)||1;
+  var v=voices[parseInt(voiceSel.value,10)];if(v)ut.voice=v;
+  ut.onend=function(){if(!playing)return;qi++;setUi();speakNext()};
+  ut.onerror=function(e){if(e.error==="interrupted"||e.error==="canceled")return;qi++;speakNext()};
+  synth.speak(ut);setUi();
+}
+function startQueue(units){
+  stopAll();
+  queue=[];units.forEach(function(u){splitSentences(u.text).forEach(function(s){queue.push({text:s,node:u.node})})});
+  if(!queue.length)return;
+  qi=0;playing=true;paused=false;speakNext();
+}
+function stopAll(){playing=false;paused=false;if(synth)synth.cancel();clearHl();setUi();stateEl.textContent=""}
+btnAll.onclick=function(){startQueue(speechUnits)};
+btnPause.onclick=function(){if(!playing)return;if(paused){synth.resume();paused=false}else{synth.pause();paused=true}setUi()};
+btnStop.onclick=stopAll;
+document.querySelectorAll("[data-play]").forEach(function(b){
+  b.onclick=function(){var k=b.getAttribute("data-play");startQueue(speechUnits.filter(function(u){return u.sec===k}))};
+});
+document.getElementById("tts-rate").onchange=function(){prefs.rate=this.value;save("ytsum:prefs",prefs)};
+voiceSel.onchange=function(){var v=voices[parseInt(voiceSel.value,10)];if(v){prefs.voice=v.name;save("ytsum:prefs",prefs)}};
+window.addEventListener("beforeunload",function(){if(synth)synth.cancel()});
+
+/* ---------- 편의 기능 ---------- */
+var root=document.documentElement;
+var theme=prefs.theme||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+var fs=prefs.fs||16;
+function applyView(){root.setAttribute("data-theme",theme);root.style.setProperty("--fs",fs+"px");
+  document.getElementById("theme").textContent=theme==="dark"?"라이트모드":"다크모드"}
+applyView();
+document.getElementById("theme").onclick=function(){theme=theme==="dark"?"light":"dark";prefs.theme=theme;save("ytsum:prefs",prefs);applyView()};
+document.getElementById("font-up").onclick=function(){fs=Math.min(22,fs+1);prefs.fs=fs;save("ytsum:prefs",prefs);applyView()};
+document.getElementById("font-down").onclick=function(){fs=Math.max(13,fs-1);prefs.fs=fs;save("ytsum:prefs",prefs);applyView()};
+document.getElementById("print").onclick=function(){window.print()};
+document.title=(M.title_ko||M.title||"영상")+" 요약";
+})();
+</script>
+</body>
+</html>

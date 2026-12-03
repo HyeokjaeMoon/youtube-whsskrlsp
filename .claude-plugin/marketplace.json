@@ -1,0 +1,12 @@
+{
+  "name": "youtube-whsskrlsp",
+  "owner": { "name": "HyeokjaeMoon" },
+  "plugins": [
+    {
+      "name": "youtube-whsskrlsp",
+      "source": "./",
+      "description": "YouTube 링크를 한국어 요약 HTML 한 파일로 만드는 스킬",
+      "version": "1.0.0"
+    }
+  ]
+}

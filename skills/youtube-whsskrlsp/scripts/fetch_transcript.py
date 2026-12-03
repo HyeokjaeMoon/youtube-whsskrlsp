@@ -14,6 +14,13 @@
 빠진 도구(yt-dlp, WhisperX 등)는 install_deps.py 로 자동 설치한다.
 종료 코드: 0 성공, 2 yt-dlp 설치 실패, 3 자막 없음 + WhisperX 설치 실패, 4 다운로드 실패
 """
+import sys as _sys
+for _s in (_sys.stdout, _sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 import argparse
 import glob
 import json
@@ -61,11 +68,11 @@ def ytdlp_cmd():
     extra = os.environ.get("YTSUM_YTDLP_ARGS", "").split() + cfg.get("ytdlp_extra", [])
     if cfg.get("js_runtime") == "node":
         extra += ["--js-runtimes", "node"]
-    return [exe, "--no-playlist", "--no-warnings"] + extra
+    return [exe, "--encoding", "utf-8", "--no-playlist", "--no-warnings"] + extra
 
 
 def run(cmd, **kw):
-    return subprocess.run(cmd, capture_output=True, text=True, **kw)
+    return subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", **kw)
 
 
 def lang_match(key, lang):

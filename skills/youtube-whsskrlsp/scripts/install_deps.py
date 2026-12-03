@@ -15,6 +15,13 @@ Homebrew 자체, sudo 가 필요한 설치는 하지 않고 사용자에게 명�
 
 종료 코드: 0 준비 완료, 1 사람이 직접 설치해야 하는 항목이 남음
 """
+import sys as _sys
+for _s in (_sys.stdout, _sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 import argparse
 import json
 import os
@@ -61,7 +68,7 @@ def sh(cmd, check=False):
 
 def out(cmd):
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
+        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
         return (r.stdout or r.stderr).strip()
     except Exception:
         return ""
@@ -219,6 +226,8 @@ def main():
         for m in manual:
             say("  - " + m)
         return 1
+    if OS == "Windows" and not DRY:
+        say("참고: winget 으로 새로 설치한 도구는 새 터미널에서 인식될 수 있다. 다음 단계에서 못 찾으면 Claude Code 를 다시 시작한다.")
     say("준비 완료")
     return 0
 

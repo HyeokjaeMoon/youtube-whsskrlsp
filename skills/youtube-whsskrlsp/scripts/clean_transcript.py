@@ -11,6 +11,13 @@
   security_candidates.json 자막 속 AI 대상 지시문 후보 (Claude가 최종 판단)
   visual_candidates.json   "여기 보시면" 처럼 화면을 봐야 이해되는 구간 후보
 """
+import sys as _sys
+for _s in (_sys.stdout, _sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 import html
 import json
 import re

@@ -13,6 +13,13 @@
 한도: 구간 최대 3개, 전체 최대 15장. 넘는 요청은 잘라서 처리한다.
 결과 위치: ~/.cache/youtube-whsskrlsp/<video_id>/frames/
 """
+import sys as _sys
+for _s in (_sys.stdout, _sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 import argparse
 import glob
 import json
@@ -66,7 +73,7 @@ def main():
         tag = f"seg_{start:05d}"
         r = subprocess.run(yt + ["-f", "bv*[height<=480]/b[height<=480]/worst",
                                  "--download-sections", f"*{start}-{end}",
-                                 "-o", str(d / f"{tag}.%(ext)s"), url], capture_output=True, text=True)
+                                 "-o", str(d / f"{tag}.%(ext)s"), url], capture_output=True, text=True, encoding="utf-8", errors="replace")
         clips = [f for f in glob.glob(str(d / f"{tag}.*")) if not f.endswith(".jpg")]
         if r.returncode != 0 or not clips:
             print(f"{start}-{end}초 구간 다운로드 실패: " + (r.stderr.strip().splitlines() or ["원인 불명"])[-1])

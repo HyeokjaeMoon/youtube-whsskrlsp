@@ -7,6 +7,7 @@ description: YouTube 링크를 받으면 자막(없으면 WhisperX)과 필요한
 
 YouTube 영상 하나를 한국어 요약 HTML 한 파일로 만든다.
 SKILL_DIR 은 이 SKILL.md 가 있는 폴더의 절대 경로다. 모든 스크립트는 `python3 "$SKILL_DIR/scripts/..."` 로 실행한다.
+Windows 에서 `python3` 가 없거나 Microsoft Store 가 열리면 `py -3` (없으면 `python`) 으로 바꿔 실행한다. 경로는 큰따옴표로 감싼다.
 
 ## 절대 규칙
 - 결과물의 모든 문장은 한국어로 쓴다. 영어 원어는 괄호 안에만 쓴다.
@@ -48,6 +49,7 @@ python3 "$SKILL_DIR/scripts/fetch_transcript.py" "<URL>"
 python3 "$SKILL_DIR/scripts/extract_frames.py" "<URL>" --segments 300-360,890-940
 ```
 `CACHE/frames/frames.json` 에 나온 이미지를 읽는다. 본 장수를 meta.frames_used 에 적는다.
+제품 화면, 슬라이드, 도표처럼 실제 화면을 보여 주는 편이 나은 장면은 요약에 프레임으로 넣을 수 있다(최대 6장, svg_rules.md 의 '영상 프레임 넣기').
 
 ### 4. 사실 확인
 수치, 연구 인용, 단정적인 주장 중 중요한 것 최대 5개를 웹 검색으로 확인한다.
@@ -59,7 +61,9 @@ python3 "$SKILL_DIR/scripts/extract_frames.py" "<URL>" --segments 300-360,890-94
 ### 6. summary.json 작성
 - `CACHE/meta.partial.json` 의 값을 meta 에 그대로 옮기고 title_ko, generated_at(오늘 날짜)를 더한다.
 - 형식: `references/summary_schema.md`, 쓰는 법: `references/framework.md`, 그림: `references/svg_rules.md`
-- 분량: 1시간 영상 기준 본문 약 1,300자. 영상 길이에 비례한다.
+- 분량: 1시간 영상 기준 본문 약 3,300자. 영상 길이에 비례한다. 사례, 이름, 수치를 살려 구체적으로 쓴다.
+- 핵심 단어는 `**단어**`, 핵심 구절은 `==구절==` 로 강조한다. 강조만 읽어도 뼈대가 잡히게 한다(framework.md 의 강조 절).
+- 시각자료는 영상 8분마다 1개 이상 넣는다(svg_rules.md). 프레임을 봤다면 핵심 장면 몇 장을 `"frame"` 으로 넣는 것도 고려한다.
 - `CACHE/summary.json` 에 저장한다.
 
 ### 7. HTML 만들기
